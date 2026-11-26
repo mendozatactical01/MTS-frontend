@@ -1,10 +1,12 @@
 <template>
   <StoreLayout>
+    <StoreBannerCarousel />
+
     <section class="hero">
       <StoreEmblem class="hero-watermark" />
       <div class="hero-inner">
         <p class="hero-kicker">Mendoza Tactical Store</p>
-        <h1 class="hero-title">Equipamiento táctico<br><span>de alto rendimiento</span></h1>
+        <h1 class="hero-title">Equipamiento<br><span>de alto rendimiento</span></h1>
         <p class="hero-subtitle">Indumentaria, accesorios de portación, outdoor y pesca. Stock real y envíos a todo el país.</p>
         <div class="hero-actions">
           <router-link to="/tienda" class="hero-btn hero-btn-primary">Ver productos</router-link>
@@ -13,12 +15,11 @@
       </div>
     </section>
 
-    <section class="home-block home-block-surface" aria-labelledby="productos-title">
+    <section class="home-block home-block-surface" aria-labelledby="novedades-title">
       <div class="home-block-inner">
-        <StoreBannerCarousel />
-
         <header class="home-block-head">
-          <h2 id="productos-title">Equipamiento de alto rendimiento</h2>
+          <h2 id="novedades-title">Novedades</h2>
+          <p>Explorá nuestra colección de indumentaria y accesorios tácticos.</p>
         </header>
 
         <div v-if="loading" class="empty-state"><div class="spinner" style="margin:0 auto"></div></div>

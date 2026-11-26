@@ -1,5 +1,5 @@
 <template>
-  <section v-if="banners.length" class="carousel" :class="{ 'mobile-tall': anyMobile }" aria-roledescription="carrusel" aria-label="Novedades"
+  <section v-if="banners.length" class="carousel" :class="{ 'mobile-tall': anyMobile }" aria-roledescription="carrusel" aria-label="Anuncios"
     @mouseenter="paused = true" @mouseleave="paused = false"
     @focusin="paused = true" @focusout="paused = false"
     @touchstart.passive="onTouchStart" @touchend="onTouchEnd">
@@ -85,7 +85,7 @@ export default {
 </script>
 
 <style scoped>
-.carousel { position: relative; overflow: hidden; background: #050606; margin-bottom: 3rem; border: 1px solid var(--border); }
+.carousel { position: relative; overflow: hidden; background: #050606; }
 .carousel-track { display: flex; transition: transform 0.6s ease; }
 .carousel-slide { flex: 0 0 100%; }
 .carousel-link { display: block; }
@@ -110,7 +110,6 @@ export default {
 .carousel-dot.active { background-color: var(--crimson-light); }
 
 @media (max-width: 760px) {
-  .carousel { margin-bottom: 2rem; }
   /* Sin versión vertical el cartel se ve entero, en su formato horizontal */
   .mobile-tall .carousel-slide img { aspect-ratio: 4 / 5; object-fit: contain; }
   .mobile-tall .carousel-slide img.has-mobile { object-fit: cover; }
