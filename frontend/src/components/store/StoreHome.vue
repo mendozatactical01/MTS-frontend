@@ -1,7 +1,5 @@
 <template>
   <StoreLayout>
-    <StoreBannerCarousel />
-
     <section class="hero">
       <StoreEmblem class="hero-watermark" />
       <div class="hero-inner">
@@ -17,6 +15,8 @@
 
     <section class="home-block home-block-surface" aria-labelledby="novedades-title">
       <div class="home-block-inner">
+        <StoreBannerCarousel />
+
         <header class="home-block-head">
           <h2 id="novedades-title">Novedades</h2>
           <p>Explorá nuestra colección de indumentaria y accesorios tácticos.</p>
