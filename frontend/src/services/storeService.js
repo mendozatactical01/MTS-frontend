@@ -73,3 +73,8 @@ export function getAgencies(provinceCode, postalCode) {
 export function getPackageSizes() {
   return httpPublic.get('/api/store/shipping/package-sizes')
 }
+
+// Carteles activos del carrusel de la portada, ya ordenados por el backend.
+export function getStoreBanners() {
+  return httpPublic.get('/api/store/banners')
+}

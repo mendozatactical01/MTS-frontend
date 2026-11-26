@@ -28,6 +28,9 @@
           <button class="tac-tab" :class="{ active: activeTab === 'sizes' }" @click="switchTab('sizes')">
             ◻ Talles <span class="tab-count">{{ sizes.length }}</span>
           </button>
+          <button class="tac-tab" :class="{ active: activeTab === 'banners' }" @click="switchTab('banners')">
+            ▣ Carteles <span v-if="bannerCount !== null" class="tab-count">{{ bannerCount }}</span>
+          </button>
           <button class="tac-tab" :class="{ active: activeTab === 'users' }" @click="switchTab('users')">
             ✦ Usuarios
           </button>
@@ -499,6 +502,9 @@
         </div>
       </div>
 
+      <!-- ── CARTELES DE LA PORTADA ─────────────────────── -->
+        <Banners v-if="activeTab === 'banners'" @toast="showToast" @count="bannerCount = $event" />
+
       <!-- ── USUARIOS ──────────────────────────────────── -->
         <div v-if="activeTab === 'users'" class="slide-up">
           <div class="tac-card">
@@ -565,6 +571,7 @@ import { getAllCategories, getCategorySections, addCategory, deleteCategory, edi
 import { getAllProducts, addProduct, deleteProduct, editProduct, getArchivedProducts, restoreProduct } from '../services/productService'
 import { getProductImages, saveProductImages } from '../services/productImageService'
 import ImageListEditor from './admin/ImageListEditor.vue'
+import Banners from './admin/Banners.vue'
 import { getAllSizes, addSizes, moveSize, deleteSize, editSize } from '../services/sizeService'
 import { getAllSizeTypes, saveSizeType, deleteSizeType } from '../services/sizeTypeService'
 import { getPackageSizes } from '../services/storeService'
@@ -572,10 +579,11 @@ import { register } from '../services/authService'
 
 export default {
   name: 'Admin',
-  components: { BaseLayout, ImageListEditor },
+  components: { BaseLayout, ImageListEditor, Banners },
   data() {
     return {
       activeTab: 'categories',
+      bannerCount: null,
       categories: [], sections: [], products: [], sizes: [], sizeTypes: [], packageSizes: [],
       forms: {
         category: { name: '', section: '', sizeTypeId: '', packageSize: '' },

@@ -13,11 +13,12 @@
       </div>
     </section>
 
-    <section class="home-block home-block-surface" aria-labelledby="novedades-title">
+    <section class="home-block home-block-surface" aria-labelledby="productos-title">
       <div class="home-block-inner">
+        <StoreBannerCarousel />
+
         <header class="home-block-head">
-          <h2 id="novedades-title">Novedades</h2>
-          <p>Explorá nuestra colección de indumentaria y accesorios tácticos.</p>
+          <h2 id="productos-title">Equipamiento de alto rendimiento</h2>
         </header>
 
         <div v-if="loading" class="empty-state"><div class="spinner" style="margin:0 auto"></div></div>
@@ -88,11 +89,12 @@
 import StoreLayout from './StoreLayout.vue'
 import StoreEmblem from './StoreEmblem.vue'
 import StoreProductCard from './StoreProductCard.vue'
+import StoreBannerCarousel from './StoreBannerCarousel.vue'
 import { getPublishedProducts, getPublishedCombos } from '../../services/storeService'
 
 export default {
   name: 'StoreHome',
-  components: { StoreLayout, StoreEmblem, StoreProductCard },
+  components: { StoreLayout, StoreEmblem, StoreProductCard, StoreBannerCarousel },
   data() {
     return { products: [], combos: [], loading: true }
   },
