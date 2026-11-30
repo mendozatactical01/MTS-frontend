@@ -4,7 +4,7 @@ import Admin      from './components/Admin.vue'
 import Stock      from './components/Stock.vue'
 import Statistics from './components/Statistics.vue'
 import Login      from './components/Login.vue'
-import { isAuthenticated } from './services/authService'
+import { isAuthenticated, isAdmin } from './services/authService'
 
 const Sales          = () => import('./components/sales/Sales.vue')
 const Combos         = () => import('./components/admin/Combos.vue')
@@ -50,6 +50,8 @@ const router = createRouter({
 router.beforeEach((to, from, next) => {
   if (to.meta.public) return next()
   if (!isAuthenticated()) return next({ name: 'Login', query: { redirect: to.fullPath } })
+  // Los USER (proveedores) solo consultan el stock
+  if (!isAdmin() && to.name !== 'Stock') return next({ name: 'Stock' })
   next()
 })
 

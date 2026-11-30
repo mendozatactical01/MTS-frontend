@@ -9,18 +9,21 @@
       </div>
 
       <nav class="sidebar-nav" aria-label="Navegación principal">
-        <div class="nav-section-label">Sistema</div>
-        <router-link to="/admin" class="nav-item" @click="sidebarOpen = false">
-          <span class="nav-icon">⌂</span><span>Inicio</span>
-        </router-link>
+        <template v-if="isAdmin">
+          <div class="nav-section-label">Sistema</div>
+          <router-link to="/admin" class="nav-item" @click="sidebarOpen = false">
+            <span class="nav-icon">⌂</span><span>Inicio</span>
+          </router-link>
+        </template>
 
         <div class="nav-section-label">Gestión</div>
-        <router-link to="/admin/panel" class="nav-item" @click="sidebarOpen = false">
+        <router-link v-if="isAdmin" to="/admin/panel" class="nav-item" @click="sidebarOpen = false">
           <span class="nav-icon">◈</span><span>Administración</span>
         </router-link>
         <router-link to="/admin/stock" class="nav-item" @click="sidebarOpen = false">
           <span class="nav-icon">▦</span><span>Stock</span>
         </router-link>
+        <template v-if="isAdmin">
         <router-link to="/admin/sales" class="nav-item" @click="sidebarOpen = false">
           <span class="nav-icon">◉</span><span>Ventas</span>
           <span v-if="pendingCount > 0" class="nav-pending-badge">{{ pendingCount }}</span>
@@ -38,6 +41,7 @@
         <router-link to="/admin/statistics" class="nav-item" @click="sidebarOpen = false">
           <span class="nav-icon">◎</span><span>Estadísticas</span>
         </router-link>
+        </template>
       </nav>
 
       <div class="sidebar-store-link">
@@ -82,12 +86,12 @@
 </template>
 
 <script>
-import { logout } from '../services/authService'
+import { logout, isAdmin } from '../services/authService'
 import { getPendingSales } from '../services/saleService'
 
 export default {
   name: 'BaseLayout',
-  data() { return { sidebarOpen: false, currentTime: '', pendingCount: 0 } },
+  data() { return { sidebarOpen: false, currentTime: '', pendingCount: 0, isAdmin: isAdmin() } },
   computed: {
     pageTitle() {
       const t = {
@@ -117,6 +121,7 @@ export default {
       if (e.key === 'Escape' && this.sidebarOpen) this.sidebarOpen = false
     },
     async loadPendingCount() {
+      if (!isAdmin()) return
       try {
         const res = await getPendingSales()
         this.pendingCount = (res.data || []).length

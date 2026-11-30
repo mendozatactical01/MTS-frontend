@@ -2,6 +2,7 @@ import { createApp } from 'vue'
 import App from './App.vue'
 import router from './router'
 import axios from 'axios'
+import { logout } from './services/authService'
 import './assets/main.css'
 
 // Agrega el JWT a todas las requests automáticamente
@@ -18,7 +19,7 @@ axios.interceptors.response.use(
   response => response,
   error => {
     if (error.response?.status === 401) {
-      localStorage.removeItem('token')
+      logout()
       router.push('/login')
     }
     return Promise.reject(error)

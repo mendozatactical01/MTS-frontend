@@ -50,7 +50,7 @@
 </template>
 
 <script>
-import { login, saveToken } from '../services/authService'
+import { login, saveSession } from '../services/authService'
 
 export default {
   name: 'Login',
@@ -63,7 +63,7 @@ export default {
       this.loading = true
       try {
         const res = await login(this.username, this.password)
-        saveToken(res.data.token)
+        saveSession(res.data)
         this.$router.push(this.$route.query.redirect || '/admin')
       } catch (e) {
         const status = e.response?.status

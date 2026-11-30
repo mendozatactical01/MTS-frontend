@@ -51,14 +51,14 @@
           @click="filters.onlyLow = !filters.onlyLow" :aria-pressed="filters.onlyLow">
           ⚠ {{ filters.onlyLow ? 'Solo bajo/crítico' : 'Ver bajo/crítico' }}
         </button>
-        <div class="stock-toolbar-actions">
+        <div v-if="isAdmin" class="stock-toolbar-actions">
           <button type="button" class="btn" :class="panel === 'adjust' ? 'btn-primary' : 'btn-secondary'" @click="togglePanel('adjust')" :aria-expanded="panel === 'adjust'">± Ajustar</button>
           <button type="button" class="btn" :class="panel === 'bulk' ? 'btn-primary' : 'btn-secondary'" @click="togglePanel('bulk')" :aria-expanded="panel === 'bulk'">⊞ Carga múltiple</button>
         </div>
       </div>
 
       <!-- Panel: Ajustar stock -->
-      <div v-if="panel === 'adjust'" class="tac-card mb-3 slide-up">
+      <div v-if="isAdmin && panel === 'adjust'" class="tac-card mb-3 slide-up">
         <div class="tac-card-header"><h5>Ajustar Stock</h5></div>
         <div class="tac-card-body">
           <form @submit.prevent="handleAdjustStock" class="row g-2 align-items-end">
@@ -123,7 +123,7 @@
       </div>
 
       <!-- Panel: Carga múltiple -->
-      <div v-if="panel === 'bulk'" class="tac-card mb-3 slide-up">
+      <div v-if="isAdmin && panel === 'bulk'" class="tac-card mb-3 slide-up">
         <div class="tac-card-header">
           <h5>⊞ Carga Múltiple de Stock</h5>
           <span v-if="bulkLoad.rows.length" class="badge badge-neutral">{{ bulkLoad.rows.length }} fila(s)</span>
@@ -221,10 +221,11 @@
                     <tr v-for="row in group.rows" :key="row.productId">
                       <td>
                         <div class="fw-bold">{{ row.name }}</div>
-                        <div style="font-size:.78rem;color:var(--text-muted)">${{ formatMoney(row.priceCash ?? row.price) }}</div>
+                        <div v-if="isAdmin" style="font-size:.78rem;color:var(--text-muted)">${{ formatMoney(row.priceCash ?? row.price) }}</div>
                       </td>
                       <td v-for="col in group.columns" :key="col.key" class="text-center">
-                        <template v-if="cellOf(row, col.sizeId)">
+                        <span v-if="!isAdmin && cellOf(row, col.sizeId)" class="badge" :class="badgeClass(cellOf(row, col.sizeId).quantity)">{{ cellOf(row, col.sizeId).quantity }}</span>
+                        <template v-else-if="cellOf(row, col.sizeId)">
                           <button type="button" class="badge stock-cell" :class="badgeClass(cellOf(row, col.sizeId).quantity)"
                             @click="openCellModal(row, cellOf(row, col.sizeId))" :disabled="isProcessing"
                             :aria-label="`Editar stock de ${row.name} talle ${col.name}: ${cellOf(row, col.sizeId).quantity}`">
@@ -267,7 +268,7 @@
       </div>
 
       <!-- Modal: Editar stock puntual -->
-      <div v-if="cellModal.show" class="tac-modal-overlay" @click.self="closeCellModal">
+      <div v-if="isAdmin && cellModal.show" class="tac-modal-overlay" @click.self="closeCellModal">
         <div class="tac-modal" role="dialog" aria-modal="true" aria-labelledby="cell-modal-title">
           <div class="tac-modal-header">
             <h4 id="cell-modal-title">✎ Editar Stock</h4>
@@ -312,19 +313,19 @@
           <div class="tac-modal-body">
             <div class="row g-2 mb-3" style="font-size:.88rem">
               <div class="col-6"><span style="color:var(--text-muted)">Categoría:</span> <strong>{{ detailModal.row?.categoryLabel }}</strong></div>
-              <div class="col-6"><span style="color:var(--text-muted)">Precio:</span> <strong>${{ formatMoney(detailModal.row?.priceCash ?? detailModal.row?.price) }}</strong></div>
+              <div v-if="isAdmin" class="col-6"><span style="color:var(--text-muted)">Precio:</span> <strong>${{ formatMoney(detailModal.row?.priceCash ?? detailModal.row?.price) }}</strong></div>
             </div>
             <div class="table-responsive">
             <table class="tac-table">
               <thead>
-                <tr><th scope="col">Talle</th><th scope="col" class="text-center">Cantidad</th><th scope="col" class="text-center">Estado</th><th scope="col" class="text-center">Editar</th></tr>
+                <tr><th scope="col">Talle</th><th scope="col" class="text-center">Cantidad</th><th scope="col" class="text-center">Estado</th><th v-if="isAdmin" scope="col" class="text-center">Editar</th></tr>
               </thead>
               <tbody>
                 <tr v-for="cell in detailModal.row?.cells || []" :key="cell.sizeId ?? 'none'">
                   <td>{{ cell.sizeName }}</td>
                   <td class="text-center"><span class="badge" :class="badgeClass(cell.quantity)">{{ cell.quantity }}</span></td>
                   <td class="text-center" :class="statusClass(cell.quantity)">{{ statusText(cell.quantity) }}</td>
-                  <td class="text-center">
+                  <td v-if="isAdmin" class="text-center">
                     <button class="btn btn-sm btn-secondary btn-icon" @click="openCellModal(detailModal.row, cell); closeDetailModal()" :aria-label="`Editar stock de ${detailModal.row?.name} talle ${cell.sizeName}`">✎</button>
                   </td>
                 </tr>
@@ -332,7 +333,7 @@
               <tfoot>
                 <tr>
                   <td class="fw-bold">Total</td>
-                  <td class="text-center fw-bold" colspan="3">{{ detailModal.row?.total }} uds</td>
+                  <td class="text-center fw-bold" :colspan="isAdmin ? 3 : 2">{{ detailModal.row?.total }} uds</td>
                 </tr>
               </tfoot>
             </table>
@@ -355,6 +356,7 @@
 <script>
 import BaseLayout from './BaseLayout.vue'
 import ProductPicker from './ProductPicker.vue'
+import { isAdmin } from '../services/authService'
 import { addStock, discountStock } from '../services/stockService'
 import { getStockPage, getProductStock, getStockSummary } from '../services/stockPageService'
 import { getAllProducts } from '../services/productService'
@@ -369,6 +371,7 @@ export default {
   components: { BaseLayout, ProductPicker },
   data() {
     return {
+      isAdmin: isAdmin(),
       page: { content: [], page: 0, totalPages: 1, totalElements: 0 },
       summary: { totalUnits: 0, critical: 0, low: 0, categories: 0 },
       products: [], categories: [], sizes: [], sizesByCategory: {},
@@ -468,16 +471,19 @@ export default {
     async initializeData() {
       this.isLoading = true
       try {
-        const [products, categories, sizes, byCategory] = await Promise.all([
-          getAllProducts(), getAllCategories(), getAllSizes(), getSizesByCategory()
-        ])
-        this.products = (products.data || []).slice().sort((a, b) => a.name.localeCompare(b.name))
-        this.categories = categories.data || []
-        this.sizes = sizes.data || []
-        this.sizesByCategory = byCategory.data || {}
-        await Promise.all([this.fetchPage(0), this.fetchSummary()])
+        const tasks = [this.loadCategories(), this.fetchPage(0), this.fetchSummary()]
+        if (this.isAdmin) tasks.push(this.loadEditData())
+        await Promise.all(tasks)
       } catch { this.showToast('error', 'Error al cargar datos') }
       finally { this.isLoading = false }
+    },
+    async loadCategories() { this.categories = (await getAllCategories()).data || [] },
+    // Solo hace falta para ajustar stock y para la carga múltiple
+    async loadEditData() {
+      const [products, sizes, byCategory] = await Promise.all([getAllProducts(), getAllSizes(), getSizesByCategory()])
+      this.products = (products.data || []).slice().sort((a, b) => a.name.localeCompare(b.name))
+      this.sizes = sizes.data || []
+      this.sizesByCategory = byCategory.data || {}
     },
     async refreshAll() {
       this.isLoading = true
