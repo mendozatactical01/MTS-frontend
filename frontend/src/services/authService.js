@@ -6,10 +6,6 @@ export function login(username, password) {
   return axios.post(`${API_URL}/login`, { username, password })
 }
 
-export function register(username, password, role = 'USER') {
-  return axios.post(`${API_URL}/register`, { username, password, role })
-}
-
 export function saveSession({ token, role }) {
   localStorage.setItem('token', token)
   if (role) localStorage.setItem('role', role)

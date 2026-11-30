@@ -14,11 +14,11 @@ axios.interceptors.request.use(config => {
   return config
 })
 
-// Si el token expiró o es inválido, redirigir al login
+// Si el token expiró o es inválido, redirigir al login (un 401 del propio login es una clave incorrecta)
 axios.interceptors.response.use(
   response => response,
   error => {
-    if (error.response?.status === 401) {
+    if (error.response?.status === 401 && !error.config?.url?.endsWith('/api/auth/login')) {
       logout()
       router.push('/login')
     }

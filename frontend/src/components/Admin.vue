@@ -506,53 +506,7 @@
         <Banners v-if="activeTab === 'banners'" @toast="showToast" @count="bannerCount = $event" />
 
       <!-- ── USUARIOS ──────────────────────────────────── -->
-        <div v-if="activeTab === 'users'" class="slide-up">
-          <div class="tac-card">
-            <div class="tac-card-header">
-              <h5>Crear Usuario</h5>
-            </div>
-            <div class="tac-card-body">
-              <form @submit.prevent="handleAddUser" class="section-form">
-                <div class="row g-2 align-items-end">
-                  <div class="col-md-4">
-                    <div class="form-group">
-                      <label for="new-user-username">Usuario *</label>
-                      <input id="new-user-username" v-model.trim="forms.user.username" class="form-control"
-                        :class="{ 'is-invalid': errors.userName }"
-                        placeholder="Nombre de usuario" :disabled="isProcessing" />
-                      <span v-if="errors.userName" class="invalid-feedback">{{ errors.userName }}</span>
-                    </div>
-                  </div>
-                  <div class="col-md-4">
-                    <div class="form-group">
-                      <label for="new-user-password">Contraseña *</label>
-                      <input id="new-user-password" v-model="forms.user.password" type="password" class="form-control"
-                        :class="{ 'is-invalid': errors.userPassword }"
-                        placeholder="Contraseña" :disabled="isProcessing" />
-                      <span v-if="errors.userPassword" class="invalid-feedback">{{ errors.userPassword }}</span>
-                    </div>
-                  </div>
-                  <div class="col-md-2">
-                    <div class="form-group">
-                      <label for="new-user-role">Rol *</label>
-                      <select id="new-user-role" v-model="forms.user.role" class="form-select" :disabled="isProcessing">
-                        <option value="USER">USER</option>
-                        <option value="ADMIN">ADMIN</option>
-                      </select>
-                    </div>
-                  </div>
-                  <div class="col-md-2">
-                    <button type="submit" class="btn btn-primary w-100"
-                      :disabled="!forms.user.username || !forms.user.password || isProcessing">
-                      <span v-if="isProcessing" class="spinner spinner-sm"></span>
-                      <span v-else>+ Crear</span>
-                    </button>
-                  </div>
-                </div>
-              </form>
-            </div>
-          </div>
-        </div>
+        <Users v-if="activeTab === 'users'" @toast="showToast" />
 
       <!-- Toast -->
       <transition name="toast">
@@ -572,14 +526,14 @@ import { getAllProducts, addProduct, deleteProduct, editProduct, getArchivedProd
 import { getProductImages, saveProductImages } from '../services/productImageService'
 import ImageListEditor from './admin/ImageListEditor.vue'
 import Banners from './admin/Banners.vue'
+import Users from './admin/Users.vue'
 import { getAllSizes, addSizes, moveSize, deleteSize, editSize } from '../services/sizeService'
 import { getAllSizeTypes, saveSizeType, deleteSizeType } from '../services/sizeTypeService'
 import { getPackageSizes } from '../services/storeService'
-import { register } from '../services/authService'
 
 export default {
   name: 'Admin',
-  components: { BaseLayout, ImageListEditor, Banners },
+  components: { BaseLayout, ImageListEditor, Banners, Users },
   data() {
     return {
       activeTab: 'categories',
@@ -588,8 +542,7 @@ export default {
       forms: {
         category: { name: '', section: '', sizeTypeId: '', packageSize: '' },
         sizeType: { name: '' },
-        product: { name: '', price: '', priceCash: '', categoryId: '', description: '', images: [], published: false, weightKg: '', packageSize: '' },
-        user: { username: '', password: '', role: 'USER' }
+        product: { name: '', price: '', priceCash: '', categoryId: '', description: '', images: [], published: false, weightKg: '', packageSize: '' }
       },
       editingId: null, editingType: null, editingName: '', editingData: {},
       filters: { productSearch: '' },
@@ -875,23 +828,6 @@ export default {
       } catch (e) {
         this.showToast('error', e.response?.data?.message || 'Error al restaurar')
       } finally { this.isProcessing = false }
-    },
-
-    async handleAddUser() {
-      this.errors = {}
-      if (!this.forms.user.username) { this.errors.userName = 'Requerido'; return }
-      if (!this.forms.user.password) { this.errors.userPassword = 'Requerido'; return }
-      this.isProcessing = true
-      try {
-        await register(this.forms.user.username, this.forms.user.password, this.forms.user.role)
-        this.forms.user = { username: '', password: '', role: 'USER' }
-        this.showToast('success', 'Usuario creado correctamente')
-      } catch (e) {
-        const msg = e.response?.data?.message || 'Error al crear usuario'
-        this.showToast('error', msg)
-      } finally {
-        this.isProcessing = false
-      }
     },
 
     showToast(type, message) {
