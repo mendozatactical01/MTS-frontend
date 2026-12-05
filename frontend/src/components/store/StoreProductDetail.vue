@@ -63,7 +63,7 @@
 <script>
 import StoreLayout from './StoreLayout.vue'
 import StoreImageGallery from './StoreImageGallery.vue'
-import { getPublishedProductById } from '../../services/storeService'
+import { getPublishedProductBySlug } from '../../services/storeService'
 import { addItem } from '../../services/cartService'
 
 export default {
@@ -76,7 +76,7 @@ export default {
     await this.load()
   },
   watch: {
-    '$route.params.id'() { this.load() }
+    '$route.params.slug'() { this.load() }
   },
   methods: {
     async load() {
@@ -85,7 +85,7 @@ export default {
       this.selectedSizeId = null
       this.quantity = 1
       try {
-        const res = await getPublishedProductById(this.$route.params.id)
+        const res = await getPublishedProductBySlug(this.$route.params.slug)
         this.product = res.data
       } catch {
         this.product = null

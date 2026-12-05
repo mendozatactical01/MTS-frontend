@@ -22,15 +22,16 @@ export function getPublishedProducts({ categoryId, search } = {}) {
   return httpPublic.get('/api/store/products', { params: { categoryId, search } })
 }
 
-export function getPublishedProductById(id) {
+// slug: nombre + código cifrado que arma el backend (ej. gorra-tactica-4fK9aZ), no el id.
+export function getPublishedProductBySlug(slug) {
   if (USE_MOCK) {
     return delay().then(() => {
-      const product = mockProducts.find(p => p.id === Number(id) && p.published)
+      const product = mockProducts.find(p => (p.slug ?? String(p.id)) === slug && p.published)
       if (!product) return Promise.reject({ response: { status: 404 } })
       return { data: product }
     })
   }
-  return httpPublic.get(`/api/store/products/${id}`)
+  return httpPublic.get(`/api/store/products/${encodeURIComponent(slug)}`)
 }
 
 export function getPublishedCombos() {
@@ -40,15 +41,15 @@ export function getPublishedCombos() {
   return httpPublic.get('/api/store/combos')
 }
 
-export function getPublishedComboById(id) {
+export function getPublishedComboBySlug(slug) {
   if (USE_MOCK) {
     return delay().then(() => {
-      const combo = mockCombos.find(c => c.id === Number(id) && c.published)
+      const combo = mockCombos.find(c => (c.slug ?? String(c.id)) === slug && c.published)
       if (!combo) return Promise.reject({ response: { status: 404 } })
       return { data: combo }
     })
   }
-  return httpPublic.get(`/api/store/combos/${id}`)
+  return httpPublic.get(`/api/store/combos/${encodeURIComponent(slug)}`)
 }
 
 // ── Envíos con Correo Argentino ──
