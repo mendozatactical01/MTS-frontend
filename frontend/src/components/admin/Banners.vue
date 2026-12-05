@@ -41,7 +41,7 @@
               <div class="form-group">
                 <label for="banner-link">Link al tocarlo (opcional)</label>
                 <input id="banner-link" v-model.trim="form.linkUrl" class="form-control" :disabled="busy"
-                  placeholder="/tienda, /producto/gorra-tactica-4fK9aZ o https://..." />
+                  placeholder="/tienda, /producto/12 o https://..." />
               </div>
             </div>
             <div class="col-md-5">

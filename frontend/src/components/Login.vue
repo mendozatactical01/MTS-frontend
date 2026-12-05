@@ -68,7 +68,6 @@ export default {
       } catch (e) {
         const status = e.response?.status
         if (status === 401) this.error = 'Usuario o contraseña incorrectos'
-        else if (status === 429) this.error = e.response.data?.message || 'Demasiados intentos fallidos. Probá de nuevo más tarde.'
         else this.error = 'Error al conectar con el servidor'
       } finally {
         this.loading = false

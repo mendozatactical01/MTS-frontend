@@ -22,8 +22,8 @@ const routes = [
   // ── Público: tienda online ────────────────────────────
   { path: '/',                    name: 'StoreHome',          component: StoreHome,          meta: { public: true } },
   { path: '/tienda',              name: 'StoreCatalog',       component: StoreCatalog,       meta: { public: true } },
-  { path: '/producto/:slug',       name: 'StoreProductDetail', component: StoreProductDetail, meta: { public: true } },
-  { path: '/combo/:slug',           name: 'StoreComboDetail',   component: StoreComboDetail,   meta: { public: true } },
+  { path: '/producto/:id',        name: 'StoreProductDetail', component: StoreProductDetail, meta: { public: true } },
+  { path: '/combo/:id',           name: 'StoreComboDetail',   component: StoreComboDetail,   meta: { public: true } },
   { path: '/carrito',             name: 'Cart',                component: Cart,               meta: { public: true } },
   { path: '/checkout',            name: 'Checkout',            component: Checkout,           meta: { public: true } },
   { path: '/pedido/:accessToken', name: 'OrderStatus',         component: OrderStatus,        meta: { public: true } },

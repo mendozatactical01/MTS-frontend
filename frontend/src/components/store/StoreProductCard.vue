@@ -27,7 +27,7 @@ export default {
     combo: { type: Boolean, default: false }
   },
   computed: {
-    to() { return this.combo ? `/combo/${this.item.slug}` : `/producto/${this.item.slug}` }
+    to() { return this.combo ? `/combo/${this.item.id}` : `/producto/${this.item.id}` }
   },
   methods: {
     formatMoney(v) { return Number(v || 0).toLocaleString('es-AR') }
