@@ -134,18 +134,21 @@
         <router-link to="/login" class="store-footer-admin">Panel administrativo</router-link>
       </div>
     </footer>
+
+    <StoreWhatsAppButton />
   </div>
 </template>
 
 <script>
 import StoreEmblem from './StoreEmblem.vue'
+import StoreWhatsAppButton from './StoreWhatsAppButton.vue'
 import { getCount, getCart } from '../../services/cartService'
 import { getPublishedProducts } from '../../services/storeService'
 import { buildCategoryTree } from '../../utils/categoryTree'
 
 export default {
   name: 'StoreLayout',
-  components: { StoreEmblem },
+  components: { StoreEmblem, StoreWhatsAppButton },
   data() {
     return {
       cartCount: 0,
