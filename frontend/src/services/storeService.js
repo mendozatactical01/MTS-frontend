@@ -78,3 +78,8 @@ export function getPackageSizes() {
 export function getStoreBanners() {
   return httpPublic.get('/api/store/banners')
 }
+
+// Retiro en el local: { address: 'Las Heras 88, San Martín, Mendoza', hours: 'Lunes a viernes de 9 a 13' | null }
+export function getPickupInfo() {
+  return httpPublic.get('/api/store/shipping/pickup')
+}

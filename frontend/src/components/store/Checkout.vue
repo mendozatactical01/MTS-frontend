@@ -53,8 +53,30 @@
           </div>
 
           <div class="tac-card mb-3">
-            <div class="tac-card-header"><h5>Envío por Correo Argentino</h5></div>
+            <div class="tac-card-header"><h5>Entrega</h5></div>
             <div class="tac-card-body">
+              <fieldset class="ship-options mb-3">
+                <legend>¿Cómo querés recibirlo?</legend>
+                <label class="ship-option" :class="{ selected: !pickup }">
+                  <input type="radio" name="delivery-mode" :value="false" v-model="pickup" :disabled="submitting" @change="onDeliveryModeChange" />
+                  <span class="ship-option-text">
+                    <strong>Envío por Correo Argentino</strong>
+                    <small>A domicilio o a una sucursal, a todo el país</small>
+                  </span>
+                </label>
+                <label class="ship-option" :class="{ selected: pickup }">
+                  <input type="radio" name="delivery-mode" :value="true" v-model="pickup" :disabled="submitting" @change="onDeliveryModeChange" />
+                  <span class="ship-option-text">
+                    <strong>Retiro en el local</strong>
+                    <small v-if="pickupInfo">{{ pickupInfo.address }}<template v-if="pickupInfo.hours"> · {{ pickupInfo.hours }}</template></small>
+                  </span>
+                  <span class="ship-option-price">Sin cargo</span>
+                </label>
+              </fieldset>
+
+              <p v-if="pickup" class="ship-hint mb-3">Te avisamos por email cuando el pedido esté listo para retirar. Traé tu DNI.</p>
+
+              <template v-else>
               <div class="form-row">
                 <div class="form-group">
                   <label for="f-province">Provincia</label>
@@ -120,6 +142,7 @@
                 </select>
                 <small v-if="agenciesError" class="invalid-feedback d-block" role="alert">{{ agenciesError }}</small>
               </div>
+              </template>
 
               <div class="form-group">
                 <label for="f-notes">Notas (opcional)</label>
@@ -144,7 +167,8 @@
             </div>
             <div class="checkout-summary-row" aria-live="polite">
               <span>Envío</span>
-              <span v-if="quotingShipping"><span class="spinner spinner-sm" aria-hidden="true"></span> Cotizando…</span>
+              <span v-if="pickup">Sin cargo (retiro)</span>
+              <span v-else-if="quotingShipping"><span class="spinner spinner-sm" aria-hidden="true"></span> Cotizando…</span>
               <span v-else-if="selectedOption">${{ formatMoney(selectedOption.price) }}</span>
               <span v-else class="text-muted">{{ shippingOptions.length ? 'Elegí una opción' : 'Ingresá tu CP' }}</span>
             </div>
@@ -153,7 +177,7 @@
               <span>${{ formatMoney(total) }}</span>
             </div>
             <span v-if="error" class="invalid-feedback d-block mb-2" role="alert">{{ error }}</span>
-            <button type="submit" form="checkout-form" class="btn btn-primary btn-lg w-100" :disabled="submitting || quotingShipping || !canSubmitShipping">
+            <button type="submit" form="checkout-form" class="btn btn-primary btn-lg w-100" :disabled="submitting || (!pickup && quotingShipping) || !canSubmitShipping">
               <span v-if="submitting" class="spinner spinner-sm" aria-hidden="true"></span>
               <span v-if="submitting">Procesando…</span>
               <span v-else>Pagar con Mercado Pago</span>
@@ -168,7 +192,7 @@
 <script>
 import StoreLayout from './StoreLayout.vue'
 import { getCart, getSubtotal, describeSelections } from '../../services/cartService'
-import { getProvinces, quoteShipping, getAgencies } from '../../services/storeService'
+import { getProvinces, quoteShipping, getAgencies, getPickupInfo } from '../../services/storeService'
 import { createOrder, toCheckoutItems, getPendingOrderToken, setPendingOrderToken, getSavedCheckoutForm, saveCheckoutForm } from '../../services/checkoutService'
 
 const POSTAL_RE = /^([0-9]{4}|[A-Za-z][0-9]{4}[A-Za-z]{3})$/
@@ -180,6 +204,8 @@ export default {
     return {
       items: [],
       provinces: [],
+      pickup: false,
+      pickupInfo: null,
       shippingOptions: [],
       selectedOptionKey: '',
       quotingShipping: false,
@@ -209,10 +235,12 @@ export default {
     subtotal() { return getSubtotal(this.items) },
     selectedOption() { return this.shippingOptions.find(o => this.optionKey(o) === this.selectedOptionKey) || null },
     canSubmitShipping() {
+      if (this.pickup) return true
       if (!this.selectedOption || !this.form.shippingProvinceCode) return false
       return this.selectedOption.deliveryType !== 'S' || !!this.form.shippingAgencyCode
     },
-    total() { return this.subtotal + (this.selectedOption ? this.selectedOption.price : 0) }
+    shippingPrice() { return this.pickup || !this.selectedOption ? 0 : this.selectedOption.price },
+    total() { return this.subtotal + this.shippingPrice }
   },
   async mounted() {
     // Si vuelve con "atrás" desde Mercado Pago, el navegador restaura la página tal cual
@@ -226,7 +254,9 @@ export default {
         if (saved[field] !== undefined && saved[field] !== null) this.form[field] = saved[field]
       }
     }
-    if (this.form.shippingDeliveryType && this.form.shippingProductType) {
+    this.pickup = this.form.shippingDeliveryType === 'R'
+    getPickupInfo().then(res => { this.pickupInfo = res.data }).catch(() => {})
+    if (!this.pickup && this.form.shippingDeliveryType && this.form.shippingProductType) {
       this.selectedOptionKey = `${this.form.shippingDeliveryType}-${this.form.shippingProductType}`
     }
     const res = await getProvinces()
@@ -234,7 +264,7 @@ export default {
     if (this.form.shippingProvinceCode && !this.provinces.some(p => p.code === this.form.shippingProvinceCode)) {
       this.form.shippingProvinceCode = ''
     }
-    if (this.items.length) this.handleQuoteShipping()
+    if (this.items.length && !this.pickup) this.handleQuoteShipping()
   },
   beforeUnmount() {
     window.removeEventListener('pageshow', this.onPageShow)
@@ -279,6 +309,12 @@ export default {
         this.quotingShipping = false
       }
     },
+    onDeliveryModeChange() {
+      this.error = ''
+      if (this.pickup) return
+      this.form.shippingDeliveryType = ''
+      this.handleQuoteShipping()
+    },
     onProvinceChange() {
       this.form.shippingAgencyCode = ''
       this.loadAgencies()
@@ -317,22 +353,32 @@ export default {
       // Dos toques rápidos disparan dos submit antes de que el botón se vea deshabilitado.
       if (this.submitting) return
       this.error = ''
-      if (!this.form.shippingProvinceCode) { this.error = 'Seleccioná la provincia'; return }
-      if (!this.selectedOption) { this.error = 'Elegí la forma de envío'; return }
-      if (this.selectedOption.deliveryType === 'S' && !this.form.shippingAgencyCode) { this.error = 'Elegí la sucursal donde vas a retirar'; return }
+      if (!this.pickup) {
+        if (!this.form.shippingProvinceCode) { this.error = 'Seleccioná la provincia'; return }
+        if (!this.selectedOption) { this.error = 'Elegí la forma de envío'; return }
+        if (this.selectedOption.deliveryType === 'S' && !this.form.shippingAgencyCode) { this.error = 'Elegí la sucursal donde vas a retirar'; return }
+      }
       if (this.emailMismatch) { this.error = 'Los emails no coinciden'; return }
       this.submitting = true
       try {
+        // Con retiro en el local no se manda dirección: el formulario la conserva por si vuelve a elegir envío.
+        const address = this.pickup
+          ? {
+              shippingStreet: null, shippingNumber: null, shippingFloor: null, shippingApartment: null,
+              shippingCity: null, shippingPostalCode: null, shippingProvinceCode: null,
+              shippingDeliveryType: 'R', shippingProductType: null, shippingAgencyCode: null
+            }
+          : { shippingAgencyCode: this.selectedOption.deliveryType === 'S' ? this.form.shippingAgencyCode : null }
         const payload = {
           ...this.form,
-          shippingAgencyCode: this.selectedOption.deliveryType === 'S' ? this.form.shippingAgencyCode : null,
+          ...address,
           previousAccessToken: getPendingOrderToken(),
           items: toCheckoutItems(this.items)
         }
         const res = await createOrder(payload)
         // El carrito se vacía recién cuando el pago se confirma (OrderStatus), por si vuelve sin pagar.
         setPendingOrderToken(res.data.accessToken)
-        saveCheckoutForm(this.form)
+        saveCheckoutForm({ ...this.form, shippingDeliveryType: this.pickup ? 'R' : this.form.shippingDeliveryType })
         // El botón queda deshabilitado mientras carga Mercado Pago: si se habilitara acá,
         // un segundo toque durante la carga generaría otro pedido.
         if (res.data.initPoint) {

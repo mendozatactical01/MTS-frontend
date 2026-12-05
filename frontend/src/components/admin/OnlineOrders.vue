@@ -46,6 +46,7 @@
                   </td>
                   <td class="text-center" data-label="Correo">
                     <span v-if="order.correoImportedAt" class="badge badge-green">Cargado</span>
+                    <span v-else-if="order.storePickup" class="badge badge-steel">Retira en local</span>
                     <span v-else-if="order.status === 'PAID' && order.shippingDeliveryType" class="badge badge-amber">Por cargar</span>
                     <span v-else class="text-muted">—</span>
                   </td>
@@ -72,8 +73,8 @@
               <div class="col-6"><span style="color:var(--text-muted)">Estado:</span> <span class="badge" :class="statusBadge(detailModal.order?.status)">{{ statusLabel(detailModal.order?.status) }}</span></div>
               <div class="col-6"><span style="color:var(--text-muted)">Email:</span> {{ detailModal.order?.customerEmail }}</div>
               <div class="col-6"><span style="color:var(--text-muted)">Teléfono:</span> {{ detailModal.order?.customerPhone }}</div>
-              <div class="col-12"><span style="color:var(--text-muted)">Dirección:</span> {{ detailModal.order?.shippingStreet }} {{ detailModal.order?.shippingNumber }}<template v-if="detailModal.order?.shippingFloor"> piso {{ detailModal.order.shippingFloor }}</template><template v-if="detailModal.order?.shippingApartment"> depto {{ detailModal.order.shippingApartment }}</template>, {{ detailModal.order?.shippingCity }}<template v-if="detailModal.order?.shippingProvinceName">, {{ detailModal.order.shippingProvinceName }}</template> (CP {{ detailModal.order?.shippingPostalCode }})</div>
-              <div v-if="detailModal.order?.shippingMethod" class="col-12"><span style="color:var(--text-muted)">Envío:</span> {{ detailModal.order.shippingMethod }}<template v-if="detailModal.order.shippingAgencyAddress"> — {{ detailModal.order.shippingAgencyAddress }}</template></div>
+              <div v-if="!detailModal.order?.storePickup" class="col-12"><span style="color:var(--text-muted)">Dirección:</span> {{ detailModal.order?.shippingStreet }} {{ detailModal.order?.shippingNumber }}<template v-if="detailModal.order?.shippingFloor"> piso {{ detailModal.order.shippingFloor }}</template><template v-if="detailModal.order?.shippingApartment"> depto {{ detailModal.order.shippingApartment }}</template>, {{ detailModal.order?.shippingCity }}<template v-if="detailModal.order?.shippingProvinceName">, {{ detailModal.order.shippingProvinceName }}</template> (CP {{ detailModal.order?.shippingPostalCode }})</div>
+              <div v-if="detailModal.order?.shippingMethod" class="col-12"><span style="color:var(--text-muted)">Envío:</span> {{ detailModal.order.shippingMethod }}<template v-if="detailModal.order.shippingAgencyAddress && !detailModal.order.storePickup"> — {{ detailModal.order.shippingAgencyAddress }}</template></div>
               <div v-if="detailModal.order?.packageWeightG" class="col-12"><span style="color:var(--text-muted)">Bulto cotizado:</span> {{ detailModal.order.packageLengthCm }}×{{ detailModal.order.packageWidthCm }}×{{ detailModal.order.packageHeightCm }} cm, {{ formatWeight(detailModal.order.packageWeightG) }}</div>
             </div>
             <div class="table-responsive">
@@ -95,7 +96,7 @@
           </div>
           <div class="tac-modal-footer">
             <span v-if="detailModal.order?.correoImportedAt" class="text-muted" style="font-size:.85rem; margin-right:auto">Cargado en MiCorreo el {{ formatDate(detailModal.order.correoImportedAt) }}</span>
-            <button v-else-if="detailModal.order?.status === 'PAID' && detailModal.order?.shippingDeliveryType"
+            <button v-else-if="detailModal.order?.status === 'PAID' && detailModal.order?.shippingDeliveryType && !detailModal.order?.storePickup"
               class="btn btn-primary" style="margin-right:auto" :disabled="importing" @click="handleImportToCorreo">
               <span v-if="importing" class="spinner spinner-sm" aria-hidden="true"></span>
               {{ importing ? 'Cargando…' : 'Cargar envío en MiCorreo' }}

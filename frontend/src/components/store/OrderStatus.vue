@@ -26,18 +26,19 @@
               <span>${{ formatMoney(item.unitPrice * item.quantity) }}</span>
             </div>
             <div class="order-item-row"><span>Subtotal</span><span>${{ formatMoney(order.subtotal) }}</span></div>
-            <div class="order-item-row"><span>Envío</span><span>{{ order.shippingCost ? '$' + formatMoney(order.shippingCost) : 'Gratis' }}</span></div>
+            <div class="order-item-row"><span>Envío</span><span>{{ order.shippingCost ? '$' + formatMoney(order.shippingCost) : order.storePickup ? 'Retiro en el local' : 'Gratis' }}</span></div>
             <div class="order-item-row order-total"><span>Total</span><span>${{ formatMoney(order.total) }}</span></div>
           </div>
         </div>
 
         <div class="tac-card">
-          <div class="tac-card-header"><h5>Envío</h5></div>
+          <div class="tac-card-header"><h5>{{ order.storePickup ? 'Retiro' : 'Envío' }}</h5></div>
           <div class="tac-card-body">
             <p v-if="order.shippingMethod"><strong>{{ order.shippingMethod }}</strong><template v-if="order.shippingDaysMin && order.shippingDaysMax"> · {{ order.shippingDaysMin }} a {{ order.shippingDaysMax }} días hábiles</template></p>
-            <p v-if="order.shippingAgencyAddress" class="text-muted">Sucursal: {{ order.shippingAgencyAddress }}</p>
+            <p v-if="order.storePickup" class="text-muted">Te avisamos cuando esté listo para retirar. Traé tu DNI.</p>
+            <p v-else-if="order.shippingAgencyAddress" class="text-muted">Sucursal: {{ order.shippingAgencyAddress }}</p>
             <p>{{ order.customerName }}</p>
-            <p class="text-muted">{{ order.shippingStreet }} {{ order.shippingNumber }}<template v-if="order.shippingFloor"> piso {{ order.shippingFloor }}</template><template v-if="order.shippingApartment"> depto {{ order.shippingApartment }}</template>, {{ order.shippingCity }}<template v-if="order.shippingProvinceName">, {{ order.shippingProvinceName }}</template> (CP {{ order.shippingPostalCode }})</p>
+            <p v-if="!order.storePickup" class="text-muted">{{ order.shippingStreet }} {{ order.shippingNumber }}<template v-if="order.shippingFloor"> piso {{ order.shippingFloor }}</template><template v-if="order.shippingApartment"> depto {{ order.shippingApartment }}</template>, {{ order.shippingCity }}<template v-if="order.shippingProvinceName">, {{ order.shippingProvinceName }}</template> (CP {{ order.shippingPostalCode }})</p>
             <p class="text-muted">{{ order.customerEmail }} · {{ order.customerPhone }}</p>
           </div>
         </div>
