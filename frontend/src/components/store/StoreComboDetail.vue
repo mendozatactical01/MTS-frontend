@@ -85,7 +85,7 @@
 <script>
 import StoreLayout from './StoreLayout.vue'
 import StoreImageGallery from './StoreImageGallery.vue'
-import { getPublishedComboById } from '../../services/storeService'
+import { getPublishedComboBySlug } from '../../services/storeService'
 import { addItem } from '../../services/cartService'
 
 export default {
@@ -106,7 +106,7 @@ export default {
     await this.load()
   },
   watch: {
-    '$route.params.id'() { this.load() }
+    '$route.params.slug'() { this.load() }
   },
   methods: {
     async load() {
@@ -114,7 +114,7 @@ export default {
       this.added = false
       this.quantity = 1
       try {
-        const res = await getPublishedComboById(this.$route.params.id)
+        const res = await getPublishedComboBySlug(this.$route.params.slug)
         this.combo = res.data
         this.initSelections()
       } catch {
