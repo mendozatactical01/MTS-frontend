@@ -206,6 +206,42 @@
           </div>
         </div>
 
+        <!-- Ventas por talle -->
+        <div class="tac-card mt-3">
+          <div class="tac-card-header size-header">
+            <h5>Ventas por Talle</h5>
+            <div class="d-flex align-items-center gap-2">
+              <select id="stats-size-category" v-model="sizeCategoryId" class="form-select size-select" aria-label="Filtrar por categoría" @change="loadSizes">
+                <option :value="null">Todas las categorías</option>
+                <option v-for="c in sizedCategories" :key="c.id" :value="c.id">{{ c.name }}</option>
+              </select>
+              <span class="badge badge-neutral">{{ periodLabel }}</span>
+            </div>
+          </div>
+          <div class="tac-card-body">
+            <div v-if="sizeLoading" class="text-center py-3"><span class="spinner spinner-sm"></span></div>
+            <p v-else-if="sizeError" class="size-empty">{{ sizeError }}</p>
+            <p v-else-if="!sizeGroups.length" class="size-empty">Sin ventas con talle en el período</p>
+            <div v-else class="size-groups">
+              <div v-for="g in sizeGroups" :key="g.sizeType" class="size-group">
+                <div class="size-group-title">
+                  <span>{{ g.sizeType }}</span>
+                  <span class="size-group-meta">{{ g.totalQty }} uds · ${{ formatMoney(g.total) }}</span>
+                </div>
+                <div v-for="sz in g.sizes" :key="sz.size" class="size-row" :class="{ 'size-row-top': sz.top }">
+                  <span class="size-name">{{ sz.size }}</span>
+                  <div class="size-bar-outer" role="img" :aria-label="`${sz.size}: ${sz.qty} unidades, ${sz.percent.toFixed(0)}%`">
+                    <div class="size-bar-inner" :style="{ width: sz.percent + '%' }"></div>
+                  </div>
+                  <span class="size-qty">{{ sz.qty }} uds</span>
+                  <span class="size-pct">{{ sz.percent.toFixed(0) }}%</span>
+                  <span class="size-total">${{ formatMoney(sz.total) }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
         <!-- Tabla ventas por mes (año) -->
         <div class="tac-card mt-3" v-if="data.salesByMonth && data.salesByMonth.length">
           <div class="tac-card-header"><h5>Detalle Mensual</h5></div>
@@ -253,7 +289,8 @@
 
 <script>
 import BaseLayout from './BaseLayout.vue'
-import { getStatisticsToday, getStatisticsMonth, getStatisticsYear, getStatisticsByRange } from '../services/statisticsService'
+import { getStatisticsToday, getStatisticsMonth, getStatisticsYear, getStatisticsByRange, getStatisticsBySize } from '../services/statisticsService'
+import { getAllCategories } from '../services/categoryService'
 
 const MONTHS = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic']
 
@@ -266,10 +303,18 @@ export default {
       data: null,
       rangeFrom: '',
       rangeTo: '',
-      isLoading: false
+      isLoading: false,
+      categories: [],
+      sizeCategoryId: null,
+      sizeGroups: [],
+      sizeLoading: false,
+      sizeError: ''
     }
   },
   computed: {
+    sizedCategories() {
+      return this.categories.filter(c => c.sizeType).sort((a, b) => a.name.localeCompare(b.name))
+    },
     yearTotal() {
       if (!this.data?.salesByMonth) return 0
       return this.data.salesByMonth.reduce((s, m) => s + m.total, 0)
@@ -295,7 +340,10 @@ export default {
       return 'Rango'
     }
   },
-  mounted() { this.loadAll() },
+  mounted() {
+    this.loadAll()
+    getAllCategories().then(res => { this.categories = res.data || [] }).catch(() => {})
+  },
   methods: {
     setPeriod(p) { this.period = p; if (p !== 'range') this.loadAll() },
     async loadAll() {
@@ -308,6 +356,7 @@ export default {
         this.data = res?.data || null
       } catch { this.data = null }
       finally { this.isLoading = false }
+      this.loadSizes()
     },
     async loadRange() {
       if (!this.rangeFrom || !this.rangeTo) return
@@ -317,6 +366,20 @@ export default {
         this.data = res?.data || null
       } catch { this.data = null }
       finally { this.isLoading = false }
+      this.loadSizes()
+    },
+    async loadSizes() {
+      if (this.period === 'range' && (!this.rangeFrom || !this.rangeTo)) return
+      this.sizeLoading = true; this.sizeError = ''
+      try {
+        const res = await getStatisticsBySize(this.period, {
+          from: this.rangeFrom, to: this.rangeTo, categoryId: this.sizeCategoryId
+        })
+        this.sizeGroups = res.data || []
+      } catch (e) {
+        this.sizeGroups = []
+        this.sizeError = e.response?.data?.message || 'No se pudieron cargar las ventas por talle'
+      } finally { this.sizeLoading = false }
     },
     formatMoney(v) {
       return Number(v || 0).toLocaleString('es-AR', { minimumFractionDigits: 0, maximumFractionDigits: 0 })
@@ -341,6 +404,40 @@ export default {
 </script>
 
 <style scoped>
+/* Ventas por talle */
+.size-header { flex-wrap: wrap; gap: 0.5rem; }
+.size-select { width: auto; max-width: 220px; padding-top: 0.3rem; padding-bottom: 0.3rem; font-size: 0.82rem; }
+.size-empty { margin: 0; color: var(--text-muted); font-size: 0.85rem; text-align: center; padding: 0.75rem 0; }
+.size-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.25rem; }
+.size-group { display: flex; flex-direction: column; gap: 0.4rem; }
+.size-group-title {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem;
+  font-family: var(--font-display); font-weight: 700; font-size: 0.8rem;
+  letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-secondary);
+  border-bottom: 1px solid var(--border); padding-bottom: 0.3rem; margin-bottom: 0.2rem;
+}
+.size-group-meta { font-size: 0.72rem; color: var(--text-muted); text-transform: none; letter-spacing: 0; }
+.size-row {
+  display: grid; grid-template-columns: minmax(60px, 90px) 1fr auto 3rem auto;
+  align-items: center; gap: 0.6rem; font-size: 0.85rem;
+}
+.size-name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.size-bar-outer {
+  height: 14px; background: var(--bg-surface); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); overflow: hidden;
+}
+.size-bar-inner { height: 100%; background: var(--text-muted); min-width: 3px; transition: width 0.6s ease; }
+.size-row-top .size-bar-inner { background: linear-gradient(90deg, var(--crimson-dark), var(--crimson-light)); }
+.size-row-top .size-name { color: var(--crimson-light); }
+.size-qty { font-family: var(--font-display); font-weight: 700; white-space: nowrap; }
+.size-pct { color: var(--text-muted); text-align: right; font-size: 0.78rem; }
+.size-total { white-space: nowrap; text-align: right; min-width: 5.5rem; }
+@media (max-width: 480px) {
+  .size-groups { grid-template-columns: 1fr; }
+  .size-row { grid-template-columns: 70px 1fr auto 2.5rem; }
+  .size-total { display: none; }
+}
+
 /* Period tabs */
 .period-tabs {
   display: flex; gap: 2px;
