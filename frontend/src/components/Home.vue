@@ -23,7 +23,7 @@
       <div v-if="stats" class="stats-grid mb-4">
         <div class="stat-card">
           <div class="stat-card-label">Ventas Hoy</div>
-          <div class="stat-card-value">${{ formatMoney(stats.totalSalesToday) }}</div>
+          <div class="stat-card-value">${{ formatMoney(stats.totalSales) }}</div>
           <div class="stat-card-meta">{{ stats.totalTransactions }} transacciones</div>
         </div>
         <div class="stat-card">
@@ -99,7 +99,7 @@
 
 <script>
 import BaseLayout from './BaseLayout.vue'
-import axios from 'axios'
+import { getStatisticsToday } from '../services/statisticsService'
 import { getPendingSales } from '../services/saleService'
 
 export default {
@@ -133,7 +133,7 @@ export default {
     },
     async loadStats() {
       try {
-        const res = await axios.get(import.meta.env.VITE_API_URL + '/api/statistics/today')
+        const res = await getStatisticsToday()
         this.stats = res.data
       } catch {}
     },
