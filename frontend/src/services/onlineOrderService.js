@@ -9,6 +9,24 @@ export function getAllOrders() {
   return axios.get(API_URL)
 }
 
+// Una página de pedidos, del más nuevo al más viejo. page empieza en 0.
+export function getOrdersPage(page = 0, size = 20) {
+  return axios.get(`${API_URL}/page`, { params: { page, size } })
+}
+
+// Pedidos pagados que todavía no se abrieron en el panel (el aviso del menú).
+export function getUnseenOrdersCount() {
+  return axios.get(`${API_URL}/unseen-count`)
+}
+
+// Marca el pedido como visto. Devuelve el pedido actualizado.
+export function markOrderSeen(id) {
+  return axios.post(`${API_URL}/${id}/seen`)
+}
+
+// Avisa al menú que cambió la cantidad de pedidos sin abrir.
+export const ORDERS_SEEN_EVENT = 'online-orders-seen'
+
 export function getOrderById(id) {
   if (USE_MOCK) {
     return delay().then(() => {

@@ -35,6 +35,7 @@
         </router-link>
         <router-link to="/admin/online-orders" class="nav-item" @click="sidebarOpen = false">
           <span class="nav-icon">⛁</span><span>Pedidos Online</span>
+          <span v-if="unseenOrdersCount > 0" class="nav-pending-badge" :aria-label="`${unseenOrdersCount} pedido(s) nuevo(s)`">{{ unseenOrdersCount }}</span>
         </router-link>
 
         <div class="nav-section-label">Reportes</div>
@@ -88,10 +89,11 @@
 <script>
 import { logout, isAdmin } from '../services/authService'
 import { getPendingSales } from '../services/saleService'
+import { getUnseenOrdersCount, ORDERS_SEEN_EVENT } from '../services/onlineOrderService'
 
 export default {
   name: 'BaseLayout',
-  data() { return { sidebarOpen: false, currentTime: '', pendingCount: 0, isAdmin: isAdmin() } },
+  data() { return { sidebarOpen: false, currentTime: '', pendingCount: 0, unseenOrdersCount: 0, isAdmin: isAdmin() } },
   computed: {
     pageTitle() {
       const t = {
@@ -111,9 +113,11 @@ export default {
     setInterval(this.updateTime, 60000)
     this.loadPendingCount()
     setInterval(this.loadPendingCount, 60000)
+    window.addEventListener(ORDERS_SEEN_EVENT, this.loadUnseenOrdersCount)
     document.addEventListener('keydown', this.handleEsc)
   },
   unmounted() {
+    window.removeEventListener(ORDERS_SEEN_EVENT, this.loadUnseenOrdersCount)
     document.removeEventListener('keydown', this.handleEsc)
   },
   methods: {
@@ -125,6 +129,13 @@ export default {
       try {
         const res = await getPendingSales()
         this.pendingCount = (res.data || []).length
+      } catch {}
+      this.loadUnseenOrdersCount()
+    },
+    async loadUnseenOrdersCount() {
+      if (!isAdmin()) return
+      try {
+        this.unseenOrdersCount = (await getUnseenOrdersCount()).data?.count || 0
       } catch {}
     },
     updateTime() {

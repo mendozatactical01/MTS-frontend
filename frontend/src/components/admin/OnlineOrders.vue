@@ -3,10 +3,10 @@
     <div class="fade-in">
       <div class="page-header">
         <h2 class="page-title"><span class="page-title-icon">⛁</span> Pedidos Online</h2>
-        <span class="badge badge-neutral">{{ orders.length }} pedido(s)</span>
+        <span class="badge badge-neutral">{{ page.totalElements }} pedido(s)</span>
       </div>
 
-      <div v-if="isLoading" class="empty-state">
+      <div v-if="isLoading && !orders.length" class="empty-state">
         <div class="spinner" style="margin: 0 auto 1rem;"></div>
         <p>Cargando pedidos...</p>
       </div>
@@ -32,7 +32,7 @@
               </thead>
               <tbody>
                 <tr v-for="order in orders" :key="order.id">
-                  <td class="fw-bold stack-title">{{ order.customerName }}</td>
+                  <td class="fw-bold stack-title">{{ order.customerName }} <span v-if="isUnseen(order)" class="badge badge-amber">Nuevo</span></td>
                   <td data-label="Fecha">{{ formatDate(order.createdAt) }}</td>
                   <td class="text-center" data-label="Estado">
                     <span class="badge" :class="statusBadge(order.status)">{{ statusLabel(order.status) }}</span>
@@ -57,6 +57,20 @@
               </tbody>
             </table>
           </div>
+
+          <nav v-if="page.totalPages > 1" class="pagination-bar" aria-label="Paginación de pedidos">
+            <span class="pagination-info">Página {{ page.page + 1 }} de {{ page.totalPages }}</span>
+            <div class="pagination-controls">
+              <button class="btn btn-sm btn-secondary" @click="goToPage(0)" :disabled="page.page <= 0 || isLoading" aria-label="Primera página">«</button>
+              <button class="btn btn-sm btn-secondary" @click="goToPage(page.page - 1)" :disabled="page.page <= 0 || isLoading" aria-label="Página anterior">‹</button>
+              <span class="pagination-pages">
+                <button v-for="n in pageNumbers" :key="n" class="btn btn-sm" :class="n === page.page ? 'btn-primary' : 'btn-secondary'"
+                  :aria-current="n === page.page ? 'page' : null" :aria-label="`Página ${n + 1}`" @click="goToPage(n)" :disabled="isLoading">{{ n + 1 }}</button>
+              </span>
+              <button class="btn btn-sm btn-secondary" @click="goToPage(page.page + 1)" :disabled="page.page >= page.totalPages - 1 || isLoading" aria-label="Página siguiente">›</button>
+              <button class="btn btn-sm btn-secondary" @click="goToPage(page.totalPages - 1)" :disabled="page.page >= page.totalPages - 1 || isLoading" aria-label="Última página">»</button>
+            </div>
+          </nav>
         </div>
       </div>
 
@@ -115,7 +129,7 @@
 
 <script>
 import BaseLayout from '../BaseLayout.vue'
-import { getAllOrders, importOrderToCorreo } from '../../services/onlineOrderService'
+import { getOrdersPage, importOrderToCorreo, markOrderSeen, ORDERS_SEEN_EVENT } from '../../services/onlineOrderService'
 import { confirmar } from '@/services/confirmDialog'
 
 const STATUS_LABEL = {
@@ -138,16 +152,24 @@ export default {
   components: { BaseLayout },
   data() {
     return {
-      orders: [], isLoading: true, importing: false,
+      page: { content: [], page: 0, totalPages: 1, totalElements: 0 },
+      isLoading: true, importing: false,
       detailModal: { show: false, order: null },
       toast: { show: false, type: 'success', message: '' }
     }
   },
+  computed: {
+    orders() { return this.page.content },
+    pageNumbers() {
+      const { page, totalPages } = this.page
+      const pages = []
+      for (let i = Math.max(0, page - 2); i <= Math.min(totalPages - 1, page + 2); i++) pages.push(i)
+      return pages
+    }
+  },
   async mounted() {
-    this.isLoading = true
-    try { this.orders = (await getAllOrders()).data }
-    finally { this.isLoading = false }
     document.addEventListener('keydown', this.handleEsc)
+    await this.fetchPage(0)
   },
   unmounted() {
     document.removeEventListener('keydown', this.handleEsc)
@@ -159,7 +181,32 @@ export default {
     statusLabel(s) { return STATUS_LABEL[s] || s },
     statusBadge(s) { return STATUS_BADGE[s] || 'badge-neutral' },
     formatWeight(g) { return g >= 1000 ? `${(g / 1000).toLocaleString('es-AR')} kg` : `${g} g` },
-    openDetailModal(order) { this.detailModal = { show: true, order } },
+    async fetchPage(n) {
+      this.isLoading = true
+      try { this.page = (await getOrdersPage(n)).data }
+      catch { this.showToast('error', 'No se pudieron cargar los pedidos') }
+      finally { this.isLoading = false }
+    },
+    goToPage(n) {
+      if (n < 0 || n >= this.page.totalPages) return
+      this.fetchPage(n)
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+    },
+    isUnseen(order) { return order.status === 'PAID' && !order.adminSeenAt },
+    replaceOrder(updated) {
+      const idx = this.orders.findIndex(o => o.id === updated.id)
+      if (idx !== -1) this.orders.splice(idx, 1, updated)
+    },
+    async openDetailModal(order) {
+      this.detailModal = { show: true, order }
+      if (!this.isUnseen(order)) return
+      try {
+        const res = await markOrderSeen(order.id)
+        this.replaceOrder(res.data)
+        if (this.detailModal.order?.id === order.id) this.detailModal.order = res.data
+        window.dispatchEvent(new Event(ORDERS_SEEN_EVENT))
+      } catch {}
+    },
     closeDetailModal() {
       if (this.importing) return
       this.detailModal = { show: false, order: null }
@@ -175,8 +222,7 @@ export default {
       this.importing = true
       try {
         const res = await importOrderToCorreo(order.id)
-        const idx = this.orders.findIndex(o => o.id === order.id)
-        if (idx !== -1) this.orders.splice(idx, 1, res.data)
+        this.replaceOrder(res.data)
         this.detailModal.order = res.data
         this.showToast('success', 'Envío cargado en MiCorreo')
       } catch (e) {
