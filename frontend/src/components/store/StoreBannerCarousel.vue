@@ -11,7 +11,7 @@
           <picture>
             <source v-if="b.mobileImageUrl" media="(max-width: 760px)" :srcset="b.mobileImageUrl" />
             <img :src="b.imageUrl" :alt="b.altText || ''" :class="{ 'has-mobile': b.mobileImageUrl }"
-              :loading="idx === 0 ? 'eager' : 'lazy'" draggable="false" />
+              :loading="idx === 0 ? 'eager' : 'lazy'" draggable="false" @error="drop(b)" />
           </picture>
         </component>
       </div>
@@ -61,6 +61,11 @@ export default {
     go(idx) {
       const n = this.banners.length
       this.current = (idx + n) % n
+    },
+    // Un cartel cuya imagen no carga se saca, en vez de mostrar un hueco.
+    drop(banner) {
+      this.banners = this.banners.filter(b => b.id !== banner.id)
+      this.current = 0
     },
     linkTag(b) {
       if (!b.linkUrl) return 'div'

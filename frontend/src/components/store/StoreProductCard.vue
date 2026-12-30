@@ -1,8 +1,7 @@
 <template>
   <router-link :to="to" class="sp-card">
     <div class="sp-card-img">
-      <img v-if="item.imageUrl" :src="item.imageUrl" :alt="item.name" loading="lazy" />
-      <div v-else class="sp-card-noimg" aria-hidden="true">MTS</div>
+      <StorePhoto :src="item.imageUrl || ''" :alt="item.name" thumb loading="lazy" />
       <span v-if="combo" class="sp-card-tag">Combo</span>
       <div v-if="item.available === false" class="sp-card-unavailable">
         <span>Sin stock</span>
@@ -20,8 +19,11 @@
 </template>
 
 <script>
+import StorePhoto from './StorePhoto.vue'
+
 export default {
   name: 'StoreProductCard',
+  components: { StorePhoto },
   props: {
     item: { type: Object, required: true },
     combo: { type: Boolean, default: false }
@@ -46,11 +48,6 @@ export default {
   transition: transform 0.35s ease;
 }
 .sp-card:hover .sp-card-img img { transform: scale(1.05); }
-.sp-card-noimg {
-  width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;
-  background: var(--bg-input); color: var(--border); font-family: var(--font-display);
-  font-weight: 800; font-size: 2.5rem; letter-spacing: 0.1em;
-}
 
 .sp-card-tag {
   position: absolute; top: 0; right: 0; background: var(--crimson); color: #fff;

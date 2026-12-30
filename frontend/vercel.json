@@ -1,5 +1,12 @@
 {
   "rewrites": [
+    { "source": "/api/images/:path*", "destination": "https://backendmts.up.railway.app/api/images/:path*" },
     { "source": "/(.*)", "destination": "/index.html" }
+  ],
+  "headers": [
+    {
+      "source": "/api/images/:path*",
+      "headers": [{ "key": "x-vercel-enable-rewrite-caching", "value": "1" }]
+    }
   ]
 }

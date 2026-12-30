@@ -16,7 +16,7 @@
               <span class="banner-upload-label">Imagen *</span>
               <img v-if="form.imageUrl" :src="form.imageUrl" alt="Vista previa del cartel" class="banner-preview" />
               <label class="btn btn-sm btn-secondary" :class="{ disabled: busy }">
-                <input type="file" accept="image/*" hidden :disabled="busy" @change="upload($event, 'imageUrl')" />
+                <input type="file" accept="image/jpeg,image/png,image/webp" hidden :disabled="busy" @change="upload($event, 'imageUrl')" />
                 <span v-if="uploading === 'imageUrl'" class="spinner spinner-sm"></span>
                 <span v-else>{{ form.imageUrl ? 'Cambiar imagen' : 'Subir imagen' }}</span>
               </label>
@@ -26,7 +26,7 @@
               <img v-if="form.mobileImageUrl" :src="form.mobileImageUrl" alt="Vista previa para celular" class="banner-preview banner-preview-mobile" />
               <div class="banner-upload-actions">
                 <label class="btn btn-sm btn-secondary" :class="{ disabled: busy }">
-                  <input type="file" accept="image/*" hidden :disabled="busy" @change="upload($event, 'mobileImageUrl')" />
+                  <input type="file" accept="image/jpeg,image/png,image/webp" hidden :disabled="busy" @change="upload($event, 'mobileImageUrl')" />
                   <span v-if="uploading === 'mobileImageUrl'" class="spinner spinner-sm"></span>
                   <span v-else>{{ form.mobileImageUrl ? 'Cambiar' : 'Subir' }}</span>
                 </label>
@@ -79,7 +79,7 @@
         <p v-else-if="!banners.length" class="text-muted">Todavía no hay carteles. Mientras no haya ninguno activo, la portada no muestra el carrusel.</p>
         <ul v-else class="banner-list">
           <li v-for="(b, idx) in banners" :key="b.id" class="banner-item" :class="{ inactive: !b.active }">
-            <img :src="b.imageUrl" :alt="b.altText || `Cartel ${idx + 1}`" class="banner-thumb" />
+            <img :src="thumbUrl(b.imageUrl)" :alt="b.altText || `Cartel ${idx + 1}`" class="banner-thumb" />
             <div class="banner-info">
               <strong>{{ b.altText || `Cartel ${idx + 1}` }}</strong>
               <span class="text-muted small">{{ b.linkUrl || 'Sin link' }}{{ b.mobileImageUrl ? ' · con versión celular' : '' }}</span>
@@ -101,6 +101,7 @@
 <script>
 import { confirmar } from '@/services/confirmDialog'
 import { uploadImage } from '../../services/productService'
+import { thumbUrl } from '../../utils/imageUrl'
 import { getAllBanners, createBanner, updateBanner, moveBanner, deleteBanner } from '../../services/bannerService'
 
 const emptyForm = () => ({ imageUrl: '', mobileImageUrl: '', linkUrl: '', altText: '', active: true })
@@ -124,6 +125,7 @@ export default {
     }
   },
   methods: {
+    thumbUrl,
     setList(list) {
       this.banners = list
       this.$emit('count', list.length)
@@ -135,8 +137,8 @@ export default {
       this.uploading = field
       try {
         this.form[field] = (await uploadImage(file, 'banners')).data.url
-      } catch {
-        this.$emit('toast', 'error', 'No se pudo subir la imagen')
+      } catch (e) {
+        this.$emit('toast', 'error', (e.response?.status < 500 && e.response.data?.message) || 'No se pudo subir la imagen')
       } finally {
         this.uploading = null
       }

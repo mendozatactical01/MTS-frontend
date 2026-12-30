@@ -18,7 +18,7 @@
       <div v-else class="cart-layout">
         <div class="cart-items">
           <div v-for="item in items" :key="item.key" class="cart-row">
-            <div class="cart-row-img" role="img" :aria-label="item.name" :style="{ backgroundImage: `url(${item.imageUrl})` }"></div>
+            <div class="cart-row-img" role="img" :aria-label="item.name" :style="{ backgroundImage: `url(${thumbUrl(item.imageUrl)})` }"></div>
             <div class="cart-row-info">
               <h3>{{ item.name }}</h3>
               <span v-if="item.sizeName" class="badge badge-neutral">Talle {{ item.sizeName }}</span>
@@ -57,6 +57,7 @@
 import StoreLayout from './StoreLayout.vue'
 import { getCart, updateQuantity, removeItem, getSubtotal, describeSelections } from '../../services/cartService'
 import { getPendingOrderToken } from '../../services/checkoutService'
+import { thumbUrl } from '../../utils/imageUrl'
 
 export default {
   name: 'Cart',
@@ -71,6 +72,7 @@ export default {
     this.refresh()
   },
   methods: {
+    thumbUrl,
     describeSelections,
     refresh() {
       this.items = getCart()

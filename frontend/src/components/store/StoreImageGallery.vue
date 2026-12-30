@@ -4,7 +4,7 @@
     <div class="gallery-main" ref="track" @scroll.passive="onScroll" :aria-label="`Fotos de ${alt}`" role="region" tabindex="0" @keydown.left.prevent="go(current - 1)" @keydown.right.prevent="go(current + 1)">
       <div v-if="!list.length" class="gallery-slide gallery-empty" aria-hidden="true">MTS</div>
       <div v-for="(url, idx) in list" :key="url" class="gallery-slide">
-        <img :src="url" :alt="list.length > 1 ? `${alt} — foto ${idx + 1} de ${list.length}` : alt" :loading="idx === 0 ? 'eager' : 'lazy'" />
+        <StorePhoto :src="url" :alt="list.length > 1 ? `${alt} — foto ${idx + 1} de ${list.length}` : alt" :loading="idx === 0 ? 'eager' : 'lazy'" />
       </div>
     </div>
     <slot />
@@ -16,7 +16,7 @@
     <template v-if="list.length > 1">
       <div class="gallery-thumbs">
         <button v-for="(url, idx) in list" :key="url" type="button" class="gallery-thumb" :class="{ active: idx === current }" :aria-label="`Ver foto ${idx + 1}`" :aria-current="idx === current" @click="go(idx)">
-          <img :src="url" alt="" loading="lazy" />
+          <StorePhoto :src="url" thumb loading="lazy" />
         </button>
       </div>
     </template>
@@ -24,8 +24,11 @@
 </template>
 
 <script>
+import StorePhoto from './StorePhoto.vue'
+
 export default {
   name: 'StoreImageGallery',
+  components: { StorePhoto },
   props: {
     images: { type: Array, default: () => [] },
     fallback: { type: String, default: '' },
@@ -86,6 +89,7 @@ export default {
   overflow: hidden; background: var(--bg-input); cursor: pointer; opacity: .7;
 }
 .gallery-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.gallery-thumb .photo-missing { font-size: 1rem; }
 .gallery-thumb.active { border-color: var(--crimson); opacity: 1; }
 .gallery-thumb:hover { opacity: 1; }
 @media (hover: none) { .gallery-nav { display: none; } }

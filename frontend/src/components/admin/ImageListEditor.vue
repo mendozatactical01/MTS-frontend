@@ -2,7 +2,7 @@
   <div class="img-editor">
     <ul v-if="modelValue.length" class="img-editor-list" aria-label="Fotos cargadas">
       <li v-for="(url, idx) in modelValue" :key="url" class="img-editor-item">
-        <img :src="url" :alt="`Foto ${idx + 1}`" />
+        <img :src="thumbUrl(url)" :alt="`Foto ${idx + 1}`" />
         <span v-if="idx === 0" class="img-editor-cover">Portada</span>
         <div class="img-editor-actions">
           <button type="button" :disabled="disabled || idx === 0" @click="move(idx, -1)" :aria-label="`Mover foto ${idx + 1} a la izquierda`">◀</button>
@@ -12,7 +12,7 @@
       </li>
     </ul>
     <label class="img-editor-add" :class="{ disabled: disabled || uploading }">
-      <input type="file" accept="image/*" multiple :id="inputId" :disabled="disabled || uploading" @change="handleFiles" />
+      <input type="file" accept="image/jpeg,image/png,image/webp" multiple :id="inputId" :disabled="disabled || uploading" @change="handleFiles" />
       <span v-if="uploading"><span class="spinner spinner-sm"></span> Subiendo {{ progress }}...</span>
       <span v-else>+ Agregar fotos</span>
     </label>
@@ -22,6 +22,7 @@
 
 <script>
 import { uploadImage } from '../../services/productService'
+import { thumbUrl } from '../../utils/imageUrl'
 
 export default {
   name: 'ImageListEditor',
@@ -36,6 +37,7 @@ export default {
     return { uploading: false, progress: '' }
   },
   methods: {
+    thumbUrl,
     move(idx, delta) {
       const list = [...this.modelValue]
       const [item] = list.splice(idx, 1)
@@ -53,6 +55,7 @@ export default {
       this.$emit('uploading', true)
       let list = [...this.modelValue]
       let failed = 0
+      let reason = ''
       try {
         for (let i = 0; i < files.length; i++) {
           this.progress = files.length > 1 ? `${i + 1}/${files.length}` : ''
@@ -60,15 +63,16 @@ export default {
             const res = await uploadImage(files[i], this.folder)
             list = [...list, res.data.url]
             this.$emit('update:modelValue', list)
-          } catch {
+          } catch (e) {
             failed++
+            if (e.response?.status < 500) reason = e.response.data?.message || ''
           }
         }
       } finally {
         this.uploading = false
         this.progress = ''
         this.$emit('uploading', false)
-        if (failed) this.$emit('error', failed === 1 ? 'No se pudo subir una foto' : `No se pudieron subir ${failed} fotos`)
+        if (failed) this.$emit('error', failed === 1 ? (reason || 'No se pudo subir una foto') : `No se pudieron subir ${failed} fotos`)
       }
     }
   }
