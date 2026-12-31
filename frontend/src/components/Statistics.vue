@@ -207,21 +207,26 @@
         </div>
 
         <!-- Ventas por talle -->
-        <div class="tac-card mt-3">
+        <div class="tac-card size-card mt-3">
           <div class="tac-card-header size-header">
             <h5>Ventas por Talle</h5>
-            <div class="d-flex align-items-center gap-2">
-              <select id="stats-size-category" v-model="sizeCategoryId" class="form-select size-select" aria-label="Filtrar por categoría" @change="loadSizes">
+            <div class="size-filters">
+              <select id="stats-size-category" v-model="sizeCategoryId" class="form-select size-select" aria-label="Filtrar por categoría" @change="onSizeCategoryChange">
                 <option :value="null">Todas las categorías</option>
                 <option v-for="c in sizedCategories" :key="c.id" :value="c.id">{{ c.name }}</option>
               </select>
+              <div class="size-product">
+                <ProductPicker v-model="sizeProductId" :products="sizedProducts" small
+                  placeholder="Todos los productos" aria-label="Filtrar por producto" @update:model-value="loadSizes" />
+                <button v-if="sizeProductId" type="button" class="size-product-clear" aria-label="Quitar filtro de producto" @click="clearSizeProduct">✕</button>
+              </div>
               <span class="badge badge-neutral">{{ periodLabel }}</span>
             </div>
           </div>
           <div class="tac-card-body">
             <div v-if="sizeLoading" class="text-center py-3"><span class="spinner spinner-sm"></span></div>
             <p v-else-if="sizeError" class="size-empty">{{ sizeError }}</p>
-            <p v-else-if="!sizeGroups.length" class="size-empty">Sin ventas con talle en el período</p>
+            <p v-else-if="!sizeGroups.length" class="size-empty">{{ sizeProductId ? 'Este producto no tiene ventas con talle en el período' : 'Sin ventas con talle en el período' }}</p>
             <div v-else class="size-groups">
               <div v-for="g in sizeGroups" :key="g.sizeType" class="size-group">
                 <div class="size-group-title">
@@ -289,14 +294,16 @@
 
 <script>
 import BaseLayout from './BaseLayout.vue'
+import ProductPicker from './ProductPicker.vue'
 import { getStatisticsToday, getStatisticsMonth, getStatisticsYear, getStatisticsByRange, getStatisticsBySize } from '../services/statisticsService'
 import { getAllCategories } from '../services/categoryService'
+import { getAllProducts, getArchivedProducts } from '../services/productService'
 
 const MONTHS = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic']
 
 export default {
   name: 'Statistics',
-  components: { BaseLayout },
+  components: { BaseLayout, ProductPicker },
   data() {
     return {
       period: 'today',
@@ -306,6 +313,8 @@ export default {
       isLoading: false,
       categories: [],
       sizeCategoryId: null,
+      products: [],
+      sizeProductId: '',
       sizeGroups: [],
       sizeLoading: false,
       sizeError: ''
@@ -314,6 +323,12 @@ export default {
   computed: {
     sizedCategories() {
       return this.categories.filter(c => c.sizeType).sort((a, b) => a.name.localeCompare(b.name))
+    },
+    // Productos con talles, de la categoría elegida si hay una
+    sizedProducts() {
+      return this.products
+        .filter(p => p.category?.sizeType && (!this.sizeCategoryId || p.category.id === this.sizeCategoryId))
+        .sort((a, b) => a.name.localeCompare(b.name))
     },
     yearTotal() {
       if (!this.data?.salesByMonth) return 0
@@ -343,6 +358,7 @@ export default {
   mounted() {
     this.loadAll()
     getAllCategories().then(res => { this.categories = res.data || [] }).catch(() => {})
+    this.loadProducts()
   },
   methods: {
     setPeriod(p) { this.period = p; if (p !== 'range') this.loadAll() },
@@ -368,18 +384,34 @@ export default {
       finally { this.isLoading = false }
       this.loadSizes()
     },
+    // Los archivados también: conservan sus ventas
+    async loadProducts() {
+      const [active, archived] = await Promise.allSettled([getAllProducts(), getArchivedProducts()])
+      this.products = [
+        ...(active.value?.data || []),
+        ...(archived.value?.data || []).map(p => ({ ...p, name: `${p.name} (archivado)` }))
+      ]
+    },
+    onSizeCategoryChange() {
+      if (!this.sizedProducts.some(p => p.id === this.sizeProductId)) this.sizeProductId = ''
+      this.loadSizes()
+    },
+    clearSizeProduct() { this.sizeProductId = ''; this.loadSizes() },
     async loadSizes() {
       if (this.period === 'range' && (!this.rangeFrom || !this.rangeTo)) return
+      const seq = (this._sizeSeq = (this._sizeSeq || 0) + 1)
       this.sizeLoading = true; this.sizeError = ''
       try {
         const res = await getStatisticsBySize(this.period, {
-          from: this.rangeFrom, to: this.rangeTo, categoryId: this.sizeCategoryId
+          from: this.rangeFrom, to: this.rangeTo, categoryId: this.sizeCategoryId, productId: this.sizeProductId
         })
+        if (seq !== this._sizeSeq) return
         this.sizeGroups = res.data || []
       } catch (e) {
+        if (seq !== this._sizeSeq) return
         this.sizeGroups = []
         this.sizeError = e.response?.data?.message || 'No se pudieron cargar las ventas por talle'
-      } finally { this.sizeLoading = false }
+      } finally { if (seq === this._sizeSeq) this.sizeLoading = false }
     },
     formatMoney(v) {
       return Number(v || 0).toLocaleString('es-AR', { minimumFractionDigits: 0, maximumFractionDigits: 0 })
@@ -405,6 +437,16 @@ export default {
 
 <style scoped>
 /* Ventas por talle */
+.size-card { overflow: visible; } /* la lista del buscador puede salirse de la tarjeta */
+.size-card .size-header { border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
+.size-filters { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem; }
+.size-product { position: relative; width: 240px; }
+.size-product :deep(.form-control) { padding-right: 1.75rem; }
+.size-product-clear {
+  position: absolute; right: 0.25rem; top: 0; bottom: 0; padding: 0 0.4rem;
+  background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 0.75rem;
+}
+.size-product-clear:hover { color: var(--text-primary); }
 .size-header { flex-wrap: wrap; gap: 0.5rem; }
 .size-select { width: auto; max-width: 220px; padding-top: 0.3rem; padding-bottom: 0.3rem; font-size: 0.82rem; }
 .size-empty { margin: 0; color: var(--text-muted); font-size: 0.85rem; text-align: center; padding: 0.75rem 0; }
@@ -433,6 +475,8 @@ export default {
 .size-pct { color: var(--text-muted); text-align: right; font-size: 0.78rem; }
 .size-total { white-space: nowrap; text-align: right; min-width: 5.5rem; }
 @media (max-width: 480px) {
+  .size-filters, .size-product { width: 100%; }
+  .size-select { width: 100%; max-width: none; }
   .size-groups { grid-template-columns: 1fr; }
   .size-row { grid-template-columns: 70px 1fr auto 2.5rem; }
   .size-total { display: none; }
@@ -534,7 +578,7 @@ export default {
 }
 .bar-col {
   display: flex; flex-direction: column; align-items: center;
-  gap: 4px; flex: 1; min-width: 28px;
+  gap: 4px; flex: 1; min-width: 28px; height: 100%;
 }
 .bar-label-top { font-size: 0.6rem; color: var(--text-muted); font-family: var(--font-display); white-space: nowrap; }
 .bar-outer { flex: 1; width: 100%; display: flex; align-items: flex-end; background: var(--bg-surface); border-radius: 3px 3px 0 0; overflow: hidden; min-height: 80px; }

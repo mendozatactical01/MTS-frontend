@@ -19,7 +19,7 @@ export function getStatisticsByMonth(year) {
 export function getStatisticsByCategory() {
   return axios.get(`${API_URL}/by-category`)
 }
-// period: today | month | year | range (con from/to); categoryId opcional
-export function getStatisticsBySize(period, { from, to, categoryId } = {}) {
-  return axios.get(`${API_URL}/by-size`, { params: { period, from, to, categoryId: categoryId || undefined } })
+// period: today | month | year | range (con from/to); categoryId y productId opcionales
+export function getStatisticsBySize(period, { from, to, categoryId, productId } = {}) {
+  return axios.get(`${API_URL}/by-size`, { params: { period, from, to, categoryId: categoryId || undefined, productId: productId || undefined } })
 }

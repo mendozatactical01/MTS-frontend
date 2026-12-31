@@ -185,7 +185,7 @@
       </div>
 
       <!-- Inventario (de a 20 productos) -->
-      <div class="tac-card">
+      <div class="tac-card inventory-card">
         <div class="tac-card-header">
           <h5>Inventario</h5>
           <span class="pagination-info">{{ rangeLabel }}</span>
@@ -207,7 +207,7 @@
                 <span class="category-name">{{ group.label }}</span>
                 <span class="badge badge-neutral">{{ group.rows.length }} producto(s)</span>
               </div>
-              <div class="table-responsive">
+              <div v-sticky-head class="table-responsive stock-table-wrap">
                 <table class="tac-table">
                   <thead>
                     <tr>
@@ -363,12 +363,14 @@ import { getAllProducts } from '../services/productService'
 import { getAllSizes, getSizesByCategory } from '../services/sizeService'
 import { getAllCategories } from '../services/categoryService'
 import { groupCategories } from '../utils/categoryTree'
+import stickyHead from '../utils/stickyHead'
 
 const PAGE_SIZE = 20
 
 export default {
   name: 'Stock',
   components: { BaseLayout, ProductPicker },
+  directives: { stickyHead },
   data() {
     return {
       isAdmin: isAdmin(),
@@ -664,6 +666,14 @@ export default {
 .stock-toolbar-category { flex: 0 1 240px; width: auto; }
 .stock-toolbar-actions { display: flex; gap: 0.5rem; margin-left: auto; }
 .quick-label { font-size: 0.75rem; color: var(--text-muted); font-family: var(--font-display); letter-spacing: .06em; text-transform: uppercase; }
+
+/* Encabezado de talles fijo al bajar (ver utils/stickyHead.js).
+   clip recorta las esquinas igual que hidden, pero sin anular el sticky. */
+.inventory-card { overflow: clip; }
+.stock-table-wrap thead { position: relative; z-index: 2; }
+.stock-table-wrap thead th { background: var(--bg-surface); box-shadow: inset 0 -2px 0 var(--crimson-dark); }
+.stock-table-wrap.head-sticky { overflow: visible; }
+.stock-table-wrap.head-sticky thead { position: sticky; top: var(--head-top); }
 
 /* Celdas de la grilla */
 .stock-cell { cursor: pointer; border: none; font: inherit; font-weight: 700; min-width: 2rem; }
