@@ -1,55 +1,21 @@
 <template>
   <BaseLayout>
-    <div class="fade-in">
-      <!-- Header -->
-      <div class="home-header">
-        <div class="home-header-left">
-          <div class="welcome-badge">Sistema Activo</div>
-          <h1 class="home-title">Tactical<br>Management</h1>
-          <p class="home-subtitle">Sistema de gestión para tienda de indumentaria policial</p>
-        </div>
-        <div class="home-header-right">
-          <div class="date-display">
-            <div class="date-day">{{ today.day }}</div>
-            <div class="date-info">
-              <span>{{ today.month }}</span>
-              <span>{{ today.year }}</span>
-            </div>
-          </div>
-        </div>
-      </div>
+    <div class="fade-in home-grid">
+      <NotesCalendar />
 
-      <!-- Stats row -->
-      <div v-if="stats" class="stats-grid mb-4">
-        <div class="stat-card">
-          <div class="stat-card-label">Ventas Hoy</div>
-          <div class="stat-card-value">${{ formatMoney(stats.totalSales) }}</div>
-          <div class="stat-card-meta">{{ stats.totalTransactions }} transacciones</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-card-label">Productos Vendidos</div>
-          <div class="stat-card-value">{{ stats.totalProductsSold }}</div>
-          <div class="stat-card-meta">unidades hoy</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-card-label">Ticket Promedio</div>
-          <div class="stat-card-value">${{ formatMoney(stats.averageTicket) }}</div>
-          <div class="stat-card-meta">por venta</div>
-        </div>
-      </div>
-
-      <!-- Entregas pendientes -->
-      <div v-if="pendingSales.length > 0" class="pending-card mb-4">
+      <section class="pending-card" aria-label="Entregas pendientes">
         <div class="pending-card-header">
           <div class="d-flex align-items-center gap-2">
             <span class="pending-icon" aria-hidden="true">⏳</span>
             <span class="pending-title">Entregas Pendientes</span>
           </div>
           <div class="d-flex align-items-center gap-2">
-            <span class="pending-badge">{{ pendingSales.length }} venta(s) · {{ pendingItemsTotal }} ítem(s)</span>
+            <span v-if="pendingSales.length > 0" class="pending-badge">{{ pendingSales.length }} venta(s) · {{ pendingItemsTotal }} ítem(s)</span>
             <router-link to="/admin/sales" class="pending-link">Ver en Ventas →</router-link>
           </div>
         </div>
+        <p v-if="pendingError" class="pending-empty" role="alert">No se pudieron cargar las entregas.</p>
+        <p v-else-if="loaded && pendingSales.length === 0" class="pending-empty">No hay entregas pendientes.</p>
         <div class="pending-list">
           <div v-for="sale in pendingSales" :key="sale.id" class="pending-row">
             <div class="pending-row-left">
@@ -62,54 +28,24 @@
             </div>
           </div>
         </div>
-      </div>
-
-      <!-- Nav cards -->
-      <div class="nav-cards">
-        <router-link to="/admin/panel" class="nav-card">
-          <div class="nav-card-icon" aria-hidden="true">◈</div>
-          <div class="nav-card-body">
-            <h3>Administración</h3>
-            <p>Categorías, productos y talles</p>
-          </div>
-          <div class="nav-card-arrow" aria-hidden="true">→</div>
-        </router-link>
-
-        <router-link to="/admin/stock" class="nav-card">
-          <div class="nav-card-icon" aria-hidden="true">▦</div>
-          <div class="nav-card-body">
-            <h3>Stock</h3>
-            <p>Control de inventario</p>
-          </div>
-          <div class="nav-card-arrow" aria-hidden="true">→</div>
-        </router-link>
-
-        <router-link to="/admin/sales" class="nav-card nav-card-highlight">
-          <div class="nav-card-icon" aria-hidden="true">◉</div>
-          <div class="nav-card-body">
-            <h3>Ventas</h3>
-            <p>Registrar y consultar ventas</p>
-          </div>
-          <div class="nav-card-arrow" aria-hidden="true">→</div>
-        </router-link>
-      </div>
+      </section>
     </div>
   </BaseLayout>
 </template>
 
 <script>
 import BaseLayout from './BaseLayout.vue'
-import { getStatisticsToday } from '../services/statisticsService'
+import NotesCalendar from './NotesCalendar.vue'
 import { getPendingSales } from '../services/saleService'
 
 export default {
   name: 'Home',
-  components: { BaseLayout },
+  components: { BaseLayout, NotesCalendar },
   data() {
     return {
-      stats: null,
       pendingSales: [],
-      today: { day: '', month: '', year: '' }
+      loaded: false,
+      pendingError: false
     }
   },
   computed: {
@@ -118,30 +54,17 @@ export default {
     }
   },
   mounted() {
-    this.setDate()
-    this.loadStats()
     this.loadPendingSales()
   },
   methods: {
-    setDate() {
-      const now = new Date()
-      this.today = {
-        day: now.getDate(),
-        month: now.toLocaleDateString('es-AR', { month: 'long' }),
-        year: now.getFullYear()
-      }
-    },
-    async loadStats() {
-      try {
-        const res = await getStatisticsToday()
-        this.stats = res.data
-      } catch {}
-    },
     async loadPendingSales() {
       try {
         const res = await getPendingSales()
         this.pendingSales = res.data || []
-      } catch {}
+        this.loaded = true
+      } catch {
+        this.pendingError = true
+      }
     },
     pendingCount(sale) {
       return sale.items?.filter(i => i.deliveryStatus === 'PENDIENTE').length || 0
@@ -158,177 +81,14 @@ export default {
 </script>
 
 <style scoped>
-/* Header */
-.home-header {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  margin-bottom: 2rem;
-  padding-bottom: 1.5rem;
-  border-bottom: 1px solid var(--border);
-}
-
-.welcome-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  background: rgba(139, 26, 26,0.15);
-  border: 1px solid var(--crimson-dark);
-  border-radius: 50px;
-  padding: 0.2rem 0.75rem;
-  font-size: 0.72rem;
-  font-family: var(--font-display);
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--crimson-light);
-  margin-bottom: 0.75rem;
-}
-
-.welcome-badge::before {
-  content: '';
-  width: 6px;
-  height: 6px;
-  background: var(--crimson-light);
-  border-radius: 50%;
-  animation: pulse 2s infinite;
-}
-
-.home-title {
-  font-size: 2.8rem;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  line-height: 1.05;
-  text-transform: uppercase;
-  color: var(--text-primary);
-  margin-bottom: 0.5rem;
-}
-
-.home-subtitle {
-  color: var(--text-muted);
-  font-size: 0.9rem;
-  max-width: 340px;
-  line-height: 1.5;
-}
-
-.date-display {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  padding: 1rem 1.25rem;
-}
-
-.date-day {
-  font-family: var(--font-display);
-  font-size: 3.5rem;
-  font-weight: 800;
-  color: var(--crimson-light);
-  line-height: 1;
-}
-
-.date-info {
-  display: flex;
-  flex-direction: column;
-}
-
-.date-info span:first-child {
-  font-family: var(--font-display);
-  font-size: 0.9rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: capitalize;
-  color: var(--text-primary);
-}
-
-.date-info span:last-child {
-  font-size: 0.78rem;
-  color: var(--text-muted);
-  letter-spacing: 0.05em;
-}
-
-/* Stats */
-.stats-grid {
+.home-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
   gap: 1rem;
+  align-items: start;
 }
-
-.stat-card-meta {
-  font-size: 0.78rem;
-  color: var(--text-muted);
-  margin-top: 0.25rem;
-}
-
-/* Nav cards */
-.nav-cards {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 1rem;
-}
-
-.nav-card {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  padding: 1.25rem;
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  text-decoration: none;
-  transition: var(--transition);
-  position: relative;
-  overflow: hidden;
-}
-
-.nav-card::after {
-  content: '';
-  position: absolute;
-  bottom: 0; left: 0; right: 0;
-  height: 2px;
-  background: var(--border);
-  transition: background 0.2s;
-}
-
-.nav-card:hover { background: var(--bg-hover); border-color: var(--crimson-dark); }
-.nav-card:hover::after { background: var(--crimson); }
-
-.nav-card-highlight { border-color: var(--crimson-dark); }
-.nav-card-highlight::after { background: var(--crimson); }
-
-.nav-card-icon {
-  font-size: 1.75rem;
-  color: var(--crimson-light);
-  flex-shrink: 0;
-  line-height: 1;
-}
-
-.nav-card-body { flex: 1; }
-.nav-card-body h3 { font-size: 1rem; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 0.2rem; }
-.nav-card-body p  { font-size: 0.78rem; color: var(--text-muted); }
-
-.nav-card-arrow {
-  color: var(--text-muted);
-  font-size: 1.1rem;
-  transition: transform 0.2s, color 0.2s;
-}
-
-.nav-card:hover .nav-card-arrow { transform: translateX(4px); color: var(--crimson-light); }
-
-@media (max-width: 900px) {
-  .stats-grid, .nav-cards { grid-template-columns: 1fr; }
-  .home-header { flex-direction: column; align-items: flex-start; gap: 1rem; }
-  .home-title { font-size: 2rem; }
-}
-
-@media (max-width: 480px) {
-  .pending-card-header { flex-direction: column; align-items: flex-start; gap: 0.5rem; }
-  .pending-row { flex-direction: column; align-items: flex-start; gap: 0.35rem; }
-  .pending-row-right { width: 100%; justify-content: space-between; }
-  .date-display { padding: 0.75rem 1rem; }
-  .date-day { font-size: 2.5rem; }
+@media (max-width: 1100px) {
+  .home-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* Pending deliveries card */
@@ -342,6 +102,8 @@ export default {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.75rem;
   padding: 0.75rem 1.25rem;
   background: rgba(201, 125, 44, 0.08);
   border-bottom: 1px solid rgba(201, 125, 44, 0.2);
@@ -372,11 +134,14 @@ export default {
   transition: color 0.15s;
 }
 .pending-link:hover { color: #fff; }
+.pending-empty { padding: 1rem 1.25rem; font-size: 0.875rem; color: var(--text-muted); }
 .pending-list { display: flex; flex-direction: column; }
 .pending-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
   padding: 0.65rem 1.25rem;
   border-bottom: 1px solid var(--border);
   transition: background 0.12s;
